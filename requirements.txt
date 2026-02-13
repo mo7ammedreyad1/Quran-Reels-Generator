@@ -1,0 +1,127 @@
+# ==========================================
+# 🎬 Quran Reels Generator
+# Python Package Requirements
+# ==========================================
+
+# Flask Web Framework
+flask==3.0.0
+flask-cors==4.0.0
+
+# Video Processing
+moviepy==1.0.3
+
+# Image Processing
+pillow==10.1.0
+
+# Audio Processing
+pydub==0.25.1
+
+# HTTP Requests
+requests==2.31.0
+
+# Environment Variables
+python-dotenv==1.0.0
+
+# Additional Dependencies (installed automatically with above packages)
+# numpy>=1.24.0
+# decorator>=4.4.2
+# proglog>=0.1.10
+# imageio>=2.25.0
+# imageio-ffmpeg>=0.4.8
+
+# ==========================================
+# Optional packages (for advanced features)
+# ==========================================
+
+# Uncomment if you need these features:
+
+# For async operations
+# aiohttp==3.9.1
+# aiofiles==23.2.1
+
+# For database support
+# sqlalchemy==2.0.23
+
+# For caching
+# redis==5.0.1
+
+# For better logging
+# colorlog==6.8.0
+
+# For API documentation
+# flask-swagger-ui==4.11.1
+
+# ==========================================
+# Installation Instructions
+# ==========================================
+
+# Install all requirements:
+# pip3 install -r requirements.txt
+
+# Install specific package:
+# pip3 install flask==3.0.0
+
+# Upgrade all packages:
+# pip3 install --upgrade -r requirements.txt
+
+# ==========================================
+# System Requirements
+# ==========================================
+
+# Before installing Python packages, ensure you have:
+# - Python 3.8 or higher
+# - pip (Python package manager)
+# - FFmpeg (for video processing)
+# - ImageMagick (for image processing)
+
+# Install system dependencies on Ubuntu/Debian:
+# sudo apt-get update
+# sudo apt-get install -y python3 python3-pip ffmpeg imagemagick
+
+# ==========================================
+# Verification
+# ==========================================
+
+# After installation, verify with:
+# python3 -c "import flask, moviepy, PIL, requests; print('✅ All packages installed successfully!')"
+
+# ==========================================
+# Troubleshooting
+# ==========================================
+
+# If you encounter errors:
+
+# 1. Update pip:
+# pip3 install --upgrade pip
+
+# 2. Install build tools (if needed):
+# sudo apt-get install -y build-essential python3-dev
+
+# 3. Clear pip cache:
+# pip3 cache purge
+
+# 4. Install packages one by one to identify issues:
+# pip3 install flask
+# pip3 install flask-cors
+# pip3 install moviepy
+# pip3 install pillow
+# pip3 install pydub
+# pip3 install requests
+# pip3 install python-dotenv
+
+# ==========================================
+# Notes
+# ==========================================
+
+# - All version numbers are pinned for stability
+# - These versions are tested and confirmed working
+# - You can use newer versions at your own risk
+# - Update by changing version numbers or removing them
+
+# Example of flexible versioning:
+# flask>=3.0.0  # Installs latest compatible version
+# flask~=3.0.0  # Installs compatible minor updates only
+
+# ==========================================
+# 🤲 اللهم بارك في هذا العمل
+# ==========================================
