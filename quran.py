@@ -26,6 +26,7 @@ import random
 import shutil
 import logging
 import hashlib
+import base64
 import requests
 import threading
 from datetime import datetime
@@ -166,8 +167,8 @@ class ProgressTracker:
     """Thread-safe progress tracking"""
     
     def __init__(self):
-        self.reset()
         self._lock = threading.Lock()
+        self.reset()
     
     def reset(self):
         with self._lock:
@@ -800,10 +801,16 @@ def upload_to_google_drive(video_path: str, surah_name: str) -> Optional[str]:
         Google Drive file URL or None if failed
     """
     apps_script_url = os.getenv('GOOGLE_APPS_SCRIPT_URL')
+    drive_folder_name = os.getenv('GOOGLE_DRIVE_FOLDER', 'quran')
+    payload_encoding = os.getenv('GOOGLE_APPS_SCRIPT_ENCODING', 'base64').lower()
     
     if not apps_script_url:
-        logger.warning("Google Apps Script URL not configured")
+        logger.warning("Google Apps Script URL not configured, upload skipped")
         return None
+
+    if payload_encoding not in {'base64', 'hex'}:
+        logger.warning("Unsupported GOOGLE_APPS_SCRIPT_ENCODING, fallback to base64")
+        payload_encoding = 'base64'
     
     try:
         progress.add_log("رفع الفيديو إلى Google Drive...")
@@ -815,10 +822,18 @@ def upload_to_google_drive(video_path: str, surah_name: str) -> Optional[str]:
         # Prepare payload
         filename = os.path.basename(video_path)
         
+        if payload_encoding == 'hex':
+            encoded_video_data = video_data.hex()
+        else:
+            encoded_video_data = base64.b64encode(video_data).decode('utf-8')
+
         payload = {
             'filename': filename,
+            'folder': drive_folder_name,
             'surah': surah_name,
-            'data': video_data.hex()  # Convert to hex string
+            'encoding': payload_encoding,
+            'mimeType': 'video/mp4',
+            'data': encoded_video_data
         }
         
         # Send POST request
@@ -829,7 +844,12 @@ def upload_to_google_drive(video_path: str, surah_name: str) -> Optional[str]:
         )
         
         response.raise_for_status()
-        result = response.json()
+
+        try:
+            result = response.json()
+        except ValueError:
+            logger.error(f"Apps Script returned non-JSON response: {response.text[:500]}")
+            return None
         
         if result.get('success'):
             drive_url = result.get('url')
@@ -939,6 +959,59 @@ def get_stats():
         'cached_audios': len(cache_audio),
         'cache_size_mb': round(cache_size_mb, 2),
         'last_video': video_files[-1].name if video_files else None
+    })
+
+@app.route('/api/apps-script-template', methods=['GET'])
+def apps_script_template():
+    """Return a lightweight Google Apps Script template (no OAuth flow required)."""
+    script = """function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents || '{}');
+    var folderName = data.folder || 'quran';
+    var filename = data.filename || ('quran_' + Date.now() + '.mp4');
+    var mimeType = data.mimeType || 'video/mp4';
+    var encoding = (data.encoding || 'base64').toLowerCase();
+    var binary;
+
+    if (encoding === 'hex') {
+      binary = Utilities.newBlob(hexToBytes_(data.data), mimeType, filename);
+    } else {
+      binary = Utilities.newBlob(Utilities.base64Decode(data.data), mimeType, filename);
+    }
+
+    var folder = getOrCreateFolder_(folderName);
+    var file = folder.createFile(binary);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ success: true, url: file.getUrl(), fileId: file.getId() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ success: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function getOrCreateFolder_(name) {
+  var folders = DriveApp.getFoldersByName(name);
+  return folders.hasNext() ? folders.next() : DriveApp.createFolder(name);
+}
+
+function hexToBytes_(hex) {
+  var bytes = [];
+  for (var i = 0; i < hex.length; i += 2) bytes.push(parseInt(hex.substr(i, 2), 16));
+  return bytes;
+}
+"""
+    return jsonify({
+        'success': True,
+        'notes': 'Deploy as Web App (Execute as Me, Anyone with link). No OAuth client setup required.',
+        'env': {
+            'GOOGLE_APPS_SCRIPT_URL': 'https://script.google.com/macros/s/.../exec',
+            'GOOGLE_DRIVE_FOLDER': 'quran',
+            'GOOGLE_APPS_SCRIPT_ENCODING': 'base64'
+        },
+        'script': script
     })
 
 @app.route('/api/clear-cache', methods=['POST'])
